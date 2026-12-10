@@ -10,7 +10,7 @@
 
 - 函式庫網址：`https://ryan-zoustec.github.io/Web-SLAM-SDK/webslam.js`（ES module，也會設 `window.WebSLAM`）
 - 示範：`https://ryan-zoustec.github.io/Web-SLAM-SDK/demo.html`
-- 版本：`WebSLAM.version`（目前 1.0.0）
+- 版本：`WebSLAM.version`（目前 1.0.1）
 - 原始碼：https://github.com/Ryan-zoustec/Web-SLAM-SDK （版權所有、未經授權不得使用，見 LICENSE）
 
 ---
@@ -158,7 +158,7 @@ ar.onFrame(({ dt }) => { model.rotation.y += dt; });
 | 症狀 | 原因與處理 |
 |---|---|
 | 一直是 `desktop` | 不是 HTTPS；或手機拒絕了相機；看 `ar.fallbackReason` |
-| iOS 沒跳出動作權限、追蹤很差 | `start()` 沒有直接在點擊事件裡呼叫（前面有 `await`） |
+| 出現「AR requires access to device motion sensors」或 iOS 沒跳出動作權限 | `start()` 沒有直接在點擊事件裡呼叫（前面有 `await`）；或之前按過「不允許」：iOS 要到「設定 → Safari → 進階 → 網站資料」刪除該網站資料後重新整理（關掉分頁重開也會再問一次）。拒絕時會自動退回 `desktop`，原因在 `ar.fallbackReason` |
 | 物件浮在平面上或陷進去 | 模型原點不在底部：`geometry.translate(0, 高/2, 0)` 或包一層 Group 調整 |
 | 物件太大／太小 | 單位是公尺；8th Wall 是相對尺度 |
 | 材質是黑的 | 用了 `MeshStandardMaterial` 但自己移除了燈光；函式庫預設已加半球光與方向光 |

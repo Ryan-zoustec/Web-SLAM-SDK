@@ -23,7 +23,7 @@
  *   使用時會自動在畫面左下角顯示上述聲明（不得移除）；不得反向工程；收費且價值主要來自其功能的產品不得使用。
  */
 
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
 const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 const XR8_URL = 'https://cdn.jsdelivr.net/npm/@8thwall/engine-binary@1/dist/xr.js';
 const XR8_LICENSE = 'https://github.com/8thwall/engine/blob/main/LICENSE';
@@ -438,10 +438,13 @@ async function requestMotionPermission() {
 }
 
 async function start8thWall(THREE, ui, opts) {
-  const motion = requestMotionPermission(); // iOS：必須在使用者點擊的同一個事件裡要求（start() 要在點擊事件裡呼叫）
+  const motion = opts._motionAsk || requestMotionPermission(); // 已在 start() 一開始要求（見 start）
   window.THREE = window.THREE || THREE; // 8th Wall 的 three.js 模組使用全域 THREE
   const s = new WebSLAMSession(THREE, '8thwall', ui, opts);
-  await motion;
+  const granted = await motion;
+  if (granted.some((r) => r.status === 'fulfilled' && r.value === 'denied') || granted.some((r) => r.status === 'rejected')) {
+    throw new Error('動作與方向權限被拒絕：iOS 請到「設定 → Safari → 進階 → 網站資料」刪除本網站資料後重新整理，再按允許');
+  }
   s.setStatus('載入追蹤引擎中…');
   const XR8 = await loadXR8();
 
@@ -694,7 +697,10 @@ async function startDesktop(THREE, ui, opts) {
  * @returns {Promise<WebSLAMSession>}
  */
 async function start(options = {}) {
-  const opts = { reticle: true, showStatus: true, anchors: true, fallbackToDesktop: true, ...options };
+  // iOS：動作權限必須在使用者點擊的「同一個同步流程」裡要求，任何 await 之後再要求都會被直接拒絕
+  // （8th Wall 會顯示「AR requires access to device motion sensors」）。所以這行一定要在所有 await 之前。
+  const motionAsk = isMobile() ? requestMotionPermission() : Promise.resolve([]);
+  const opts = { reticle: true, showStatus: true, anchors: true, fallbackToDesktop: true, ...options, _motionAsk: motionAsk };
   let mode = await detect(opts);
   const THREE = opts.THREE || window.THREE || (await import(/* webpackIgnore: true */ THREE_URL));
   const ui = makeRoot(opts.container);
