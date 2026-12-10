@@ -23,7 +23,7 @@
     網址加 <code>?webslam=desktop</code> 可強制用 PC 模式。</p>
 </main>
 <script type="module">
-  import WebSLAM from './webslam.js';
+  import WebSLAM from './webslam.js?v=1.0.1'; // 帶版本號：GitHub Pages 會快取約 10 分鐘，改版時換號碼
 
   const label = { webxr: 'WebXR（Android／ARCore）', '8thwall': '8th Wall 引擎（iOS）', desktop: 'PC 抽象世界' };
   WebSLAM.detect().then((m) => (document.getElementById('mode').textContent = label[m]));
