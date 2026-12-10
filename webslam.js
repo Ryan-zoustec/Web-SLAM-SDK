@@ -23,7 +23,7 @@
  *   使用時會自動在畫面左下角顯示上述聲明（不得移除）；不得反向工程；收費且價值主要來自其功能的產品不得使用。
  */
 
-const VERSION = '1.0.2';
+const VERSION = '1.1.0';
 const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 const XR8_URL = 'https://cdn.jsdelivr.net/npm/@8thwall/engine-binary@1/dist/xr.js';
 const XR8_LICENSE = 'https://github.com/8thwall/engine/blob/main/LICENSE';
@@ -475,9 +475,33 @@ async function start8thWall(THREE, ui, opts) {
   };
   s._hitTest = (x, y) => xrHit(x, y);
 
+  // 平面重新貼合：每 0.3 秒在每個放置物（holder）的畫面位置做 hit-test（只取平面），
+  // 把它往 8th Wall 目前認為的平面拉 30%（位移介於物件大小的 1%–50% 才動，避免抖動與誤判）
+  let lastRefit = 0;
+  s.refits = 0;
+  const refitSurface = (now) => {
+    if (opts.surfaceRefit === false || now - lastRefit < 300 || !s._placed.size) return;
+    lastRefit = now;
+    for (const holder of s._placed) {
+      const p = holder.position.clone().project(s.camera);
+      if (p.z >= 1 || Math.abs(p.x) > 0.8 || Math.abs(p.y) > 0.8) continue;
+      const hits = XR8.XrController.hitTest((p.x + 1) / 2, (1 - p.y) / 2, ['DETECTED_SURFACE', 'ESTIMATED_SURFACE']);
+      if (!hits || !hits.length) continue;
+      const target = new THREE.Vector3(hits[0].position.x, hits[0].position.y, hits[0].position.z);
+      const box = new THREE.Box3().setFromObject(holder);
+      const size = Math.max(0.05, box.getSize(new THREE.Vector3()).length());
+      const d = target.distanceTo(holder.position);
+      if (d > size * 0.01 && d < size * 0.5) {
+        holder.position.lerp(target, 0.3);
+        s.refits++;
+      }
+    }
+  };
+
   let prev = performance.now();
   const ready = new Promise((resolve, reject) => {
-    XR8.XrController.configure({ scale: opts.absoluteScale ? 'absolute' : 'responsive' });
+    // 預設絕對尺度（公尺）：相對尺度在桌面上拉近拉遠、繞行時誤差大（實測）
+    XR8.XrController.configure({ scale: opts.absoluteScale === false ? 'responsive' : 'absolute' });
     XR8.addCameraPipelineModules([
       XR8.GlTextureRenderer.pipelineModule(),
       XR8.Threejs.pipelineModule(),
@@ -507,6 +531,7 @@ async function start8thWall(THREE, ui, opts) {
           const hit = xrHit(0.5, 0.5);
           s._setReticle(hit);
           if (hit && ui.status.textContent.startsWith('慢慢移動')) s.setStatus('');
+          refitSurface(now);
           s._tick(now / 1000, dt);
         },
         onException: (e) => reject(e),
@@ -690,7 +715,8 @@ async function startDesktop(THREE, ui, opts) {
  * @param {boolean} [options.reticle=true]   顯示畫面中央的瞄準圈
  * @param {boolean} [options.showStatus=true] 顯示內建狀態文字
  * @param {boolean} [options.anchors=true]   WebXR 放置時建立錨點
- * @param {boolean} [options.absoluteScale=false] 8th Wall 用絕對尺度（公尺；需多移動手機才估得出）
+ * @param {boolean} [options.absoluteScale=true] 8th Wall 用絕對尺度（公尺）；false 改回相對尺度
+ * @param {boolean} [options.surfaceRefit=true] 8th Wall 放置後每 0.3 秒把物件貼回目前的平面
  * @param {boolean} [options.desktopCamera=false] PC 有相機時改試 8th Wall（預設 PC 一律用抽象世界）
  * @param {boolean} [options.fallbackToDesktop=true] 啟動失敗（拒絕相機、不支援）時退回 PC 抽象世界
  * @param {number}  [options.cameraHeight=1.4] PC／8th Wall 的初始相機高度（公尺）

@@ -10,7 +10,7 @@
 
 - 函式庫網址：`https://ryan-zoustec.github.io/Web-SLAM-SDK/webslam.js`（ES module，也會設 `window.WebSLAM`）
 - 示範：`https://ryan-zoustec.github.io/Web-SLAM-SDK/demo.html`
-- 版本：`WebSLAM.version`（目前 1.0.2）
+- 版本：`WebSLAM.version`（目前 1.1.0）
 - 原始碼：https://github.com/Ryan-zoustec/Web-SLAM-SDK （版權所有、未經授權不得使用，見 LICENSE）
 
 ---
@@ -38,7 +38,7 @@
 
 就這樣。相機、權限、平面偵測、瞄準圈、狀態提示、8th Wall 授權聲明、PC 操作都由函式庫處理。
 
-**快取**：GitHub Pages 會讓瀏覽器快取檔案約 10 分鐘。正式使用時建議在網址後加版本號，例如 `webslam.js?v=1.0.2`，升級時換號碼，就不會載到舊版。
+**快取**：GitHub Pages 會讓瀏覽器快取檔案約 10 分鐘。正式使用時建議在網址後加版本號，例如 `webslam.js?v=1.1.0`，升級時換號碼，就不會載到舊版。
 
 ## 2. 必要條件（AI 生成程式時務必遵守）
 
@@ -66,7 +66,8 @@
 | `showStatus` | `true` | 內建狀態文字（例如「慢慢移動手機…」） |
 | `showHelp` | `true` | PC 情境右下角的操作說明 |
 | `anchors` | `true` | WebXR 放置時建立錨點 |
-| `absoluteScale` | `false` | 8th Wall 用絕對尺度（公尺；需要多移動手機才估得出來） |
+| `absoluteScale` | `true` | 8th Wall 用絕對尺度（公尺）。`false` 改回相對尺度（實測在桌面上拉近拉遠、繞行誤差大，不建議） |
+| `surfaceRefit` | `true` | 8th Wall：放置後每 0.3 秒在物件的畫面位置做 hit-test，把它往目前的平面拉回（只在位移為物件大小 1%–50% 時動）。`ar.refits` 是累計次數 |
 | `desktopCamera` | `false` | PC 有相機時改試 8th Wall（預設 PC 一律用抽象世界） |
 | `fallbackToDesktop` | `true` | 啟動失敗（拒絕相機、不支援）時自動退回 `desktop`，原因放在 `ar.fallbackReason` |
 | `cameraHeight` | `1.4` | PC／8th Wall 的初始相機高度（公尺） |
@@ -148,12 +149,14 @@ ar.onFrame(({ dt }) => { model.rotation.y += dt; });
 | | webxr（Android） | 8thwall（iOS） | desktop（PC） |
 |---|---|---|---|
 | 追蹤品質 | 最好（ARCore，有 IMU 融合） | 好，漂移抑制佳；桌面小範圍前後移動可能抓不到 | 不追蹤，純虛擬 |
-| 尺度 | 公尺 | 相對尺度（初始相機高度 1.4 當基準），`absoluteScale` 可改公尺 | 公尺（虛擬） |
+| 尺度 | 公尺 | 公尺（絕對尺度，預設）；引擎會在移動中重估尺度，放置後大小可能小幅改變 | 公尺（虛擬） |
 | 平面法向量 | 真實法向量（可放牆面） | 視為水平面 | 水平地面 y=0 |
 | 點擊任意位置 hit-test | 用 `select` 事件 | `hitTest(x,y)` 與 `select` | `hitTest(x,y)` 與 `select` |
-| 錨點 | 有（裝置支援時） | 無（引擎自行維持） | 不需要 |
-| 相機畫面 | 裝置合成 | 引擎繪製，畫面可視範圍較窄 | 無 |
+| 錨點 | 有（裝置支援時） | 無；改用「平面重新貼合」持續貼回平面 | 不需要 |
+| 相機畫面 | 裝置合成 | 引擎繪製 | 無 |
 | 權限 | 相機（WebXR 啟動時） | 相機＋動作與方向（iOS 會跳兩次） | 無 |
+
+**8th Wall（iOS）的使用建議**：絕對尺度要在手機移動一段距離後才會估穩。請在 UI 上提示使用者「先拿著手機左右、前後各移動幾十公分」再讓他放置；放置後尺度若再被引擎重估，物件大小可能小幅改變（目前沒有外部尺度參考可以修正）。
 
 ## 6. 疑難排解
 
@@ -162,7 +165,7 @@ ar.onFrame(({ dt }) => { model.rotation.y += dt; });
 | 一直是 `desktop` | 不是 HTTPS；或手機拒絕了相機；看 `ar.fallbackReason` |
 | 出現「AR requires access to device motion sensors」或 iOS 沒跳出動作權限 | `start()` 沒有直接在點擊事件裡呼叫（前面有 `await`）；或之前按過「不允許」：iOS 要到「設定 → Safari → 進階 → 網站資料」刪除該網站資料後重新整理（關掉分頁重開也會再問一次）。拒絕時會自動退回 `desktop`，原因在 `ar.fallbackReason` |
 | 物件浮在平面上或陷進去 | 模型原點不在底部：`geometry.translate(0, 高/2, 0)` 或包一層 Group 調整 |
-| 物件太大／太小 | 單位是公尺；8th Wall 是相對尺度 |
+| 物件太大／太小 | 單位是公尺；8th Wall 放置前移動不夠時尺度還沒估穩 |
 | 材質是黑的 | 用了 `MeshStandardMaterial` 但自己移除了燈光；函式庫預設已加半球光與方向光 |
 | 按鈕在 AR 中看不到 | 放進 `ar.overlay` |
 | `instanceof THREE.Object3D` 錯誤、物件不顯示 | 頁面上有兩份 three.js：請 `start({ THREE })` 傳入同一份 |
