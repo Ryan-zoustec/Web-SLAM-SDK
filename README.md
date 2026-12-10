@@ -10,7 +10,7 @@
 
 - 函式庫網址：`https://ryan-zoustec.github.io/Web-SLAM-SDK/webslam.js`（ES module，也會設 `window.WebSLAM`）
 - 示範：`https://ryan-zoustec.github.io/Web-SLAM-SDK/demo.html`
-- 版本：`WebSLAM.version`（目前 1.0.1）
+- 版本：`WebSLAM.version`（目前 1.0.2）
 - 原始碼：https://github.com/Ryan-zoustec/Web-SLAM-SDK （版權所有、未經授權不得使用，見 LICENSE）
 
 ---
@@ -38,7 +38,7 @@
 
 就這樣。相機、權限、平面偵測、瞄準圈、狀態提示、8th Wall 授權聲明、PC 操作都由函式庫處理。
 
-**快取**：GitHub Pages 會讓瀏覽器快取檔案約 10 分鐘。正式使用時建議在網址後加版本號，例如 `webslam.js?v=1.0.1`，升級時換號碼，就不會載到舊版。
+**快取**：GitHub Pages 會讓瀏覽器快取檔案約 10 分鐘。正式使用時建議在網址後加版本號，例如 `webslam.js?v=1.0.2`，升級時換號碼，就不會載到舊版。
 
 ## 2. 必要條件（AI 生成程式時務必遵守）
 

@@ -23,7 +23,7 @@
  *   使用時會自動在畫面左下角顯示上述聲明（不得移除）；不得反向工程；收費且價值主要來自其功能的產品不得使用。
  */
 
-const VERSION = '1.0.1';
+const VERSION = '1.0.2';
 const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 const XR8_URL = 'https://cdn.jsdelivr.net/npm/@8thwall/engine-binary@1/dist/xr.js';
 const XR8_LICENSE = 'https://github.com/8thwall/engine/blob/main/LICENSE';
@@ -458,8 +458,9 @@ async function start8thWall(THREE, ui, opts) {
   document.head.appendChild(document.createComment(` ${XR8_NOTICE} `)); // 原始碼中也留一份
 
   const canvas = document.createElement('canvas');
-  canvas.width = Math.round(innerWidth * devicePixelRatio);
-  canvas.height = Math.round(innerHeight * devicePixelRatio);
+  // CSS 像素大小：8th Wall 自己會乘上裝置像素比（先乘會在 2 倍螢幕上放大 2 倍、只顯示左上角四分之一）
+  canvas.width = innerWidth;
+  canvas.height = innerHeight;
   ui.root.prepend(canvas);
 
   const HIT_TYPES = ['DETECTED_SURFACE', 'ESTIMATED_SURFACE', 'FEATURE_POINT'];
