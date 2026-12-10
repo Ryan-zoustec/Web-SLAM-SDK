@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>WebSLAM 技術基底示範</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #111; color: #eee; font-family: system-ui, sans-serif; }
+  main { max-width: 520px; margin: 0 auto; padding: 28px 22px; line-height: 1.6; }
+  button { font-size: 17px; padding: 12px 22px; border-radius: 10px; border: 0; background: #2d9c8a; color: #fff; }
+  .hint { color: #aaa; font-size: 14px; }
+  .bar { position: fixed; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 28px); display: flex; gap: 10px; justify-content: center; }
+  .bar button { background: rgba(0,0,0,.55); font-size: 15px; padding: 10px 16px; }
+</style>
+</head>
+<body>
+<main>
+  <h1 style="font-size:21px">WebSLAM 技術基底示範</h1>
+  <p class="hint">點「開始」後，對著桌面或地面移動，中央出現圈時點螢幕放一個 30 公分的方塊。<br>
+    目前裝置會使用：<b id="mode">判斷中…</b></p>
+  <p><button id="start">開始</button></p>
+  <p class="hint">Android：WebXR（ARCore）／iPhone、iPad：8th Wall 引擎／PC：抽象世界（W/S/A/D/Q/E 移動、拖曳轉視角）。<br>
+    網址加 <code>?webslam=desktop</code> 可強制用 PC 模式。</p>
+</main>
+<script type="module">
+  import WebSLAM from './webslam.js';
+
+  const label = { webxr: 'WebXR（Android／ARCore）', '8thwall': '8th Wall 引擎（iOS）', desktop: 'PC 抽象世界' };
+  WebSLAM.detect().then((m) => (document.getElementById('mode').textContent = label[m]));
+
+  document.getElementById('start').onclick = async () => {
+    const ar = await WebSLAM.start(); // 必須在點擊事件裡呼叫
+    document.querySelector('main').hidden = true;
+    const THREE = ar.THREE;
+
+    // 內容：30 公分方塊（底部貼在平面上），會轉動
+    const box = new THREE.Mesh(
+      new THREE.BoxGeometry(0.3, 0.3, 0.3).translate(0, 0.15, 0),
+      new THREE.MeshStandardMaterial({ color: 0xff8a3d, roughness: 0.5 })
+    );
+    box.castShadow = true;
+    let placed = false;
+
+    ar.on('select', (hit) => {
+      ar.place(box, hit); // 點到哪裡就放到哪裡（再點一次會移過去）
+      placed = true;
+    });
+    ar.onFrame(({ dt }) => {
+      if (placed) box.rotation.y += dt * 0.6;
+    });
+
+    // 自己的按鈕放在 ar.overlay 裡（WebXR 的 AR 畫面中也看得到）
+    const bar = document.createElement('div');
+    bar.className = 'bar';
+    const exit = document.createElement('button');
+    exit.textContent = '結束';
+    exit.onclick = () => ar.stop().then(() => (document.querySelector('main').hidden = false));
+    bar.append(exit);
+    ar.overlay.append(bar);
+  };
+</script>
+</body>
+</html>

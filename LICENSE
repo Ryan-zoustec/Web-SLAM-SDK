@@ -1,0 +1,24 @@
+Copyright (c) 2026 Zoustec. All rights reserved.
+
+This software (the WebSLAM technical base: webslam.js, demo.html and the accompanying documentation)
+is proprietary. No license is granted to use, copy, modify, merge, publish, distribute, sublicense
+or sell copies of it without the prior written permission of the copyright holder.
+
+The source is publicly visible only so that web pages authorised by the copyright holder can load it
+from GitHub Pages. Visibility does not grant any rights.
+
+Third-party components are licensed separately and are NOT covered by this notice:
+- 8th Wall XR Engine (loaded at runtime, iOS): Copyright (c) 2026 Niantic Spatial, Inc.
+  https://github.com/8thwall/engine/blob/main/LICENSE
+- three.js (loaded at runtime): MIT License, Copyright (c) 2010-2026 three.js authors.
+See THIRD_PARTY_NOTICES.md.
+
+This software contains no code from AlvaAR or any other GPL-licensed project.
+
+---
+
+版權所有 (c) 2026 Zoustec。保留一切權利。
+未經版權人書面同意，不得使用、複製、修改、散布或再授權本軟體。
+原始碼公開可見僅為讓經授權的網頁從 GitHub Pages 載入，不代表授與任何權利。
+第三方元件（8th Wall 引擎、three.js）依其各自授權，見 THIRD_PARTY_NOTICES.md。
+本軟體不含 AlvaAR 或其他 GPL 授權的程式碼。
